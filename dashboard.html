@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Data - IIIT Dharwad Timetable</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #00d2ff 0%, #3a7bd5 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 30px;
+            border-bottom: 3px solid #00d2ff;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            color: #0ea5e9;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            color: #64748b;
+        }
+        
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(86, 171, 47, 0.4);
+            margin-bottom: 30px;
+        }
+        
+        .back-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(86, 171, 47, 0.6);
+        }
+        
+        .upload-section {
+            margin-bottom: 40px;
+        }
+        
+        .section-title {
+            font-size: 1.5em;
+            color: #1e293b;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .drop-zone {
+            border: 3px dashed #00d2ff;
+            border-radius: 20px;
+            padding: 60px 40px;
+            text-align: center;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        
+        .drop-zone.dragover {
+            border-color: #56ab2f;
+            background: linear-gradient(135deg, #d4f4dd 0%, #b8e6c2 100%);
+            transform: scale(1.02);
+        }
+        
+        .drop-zone-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        
+        .drop-zone-text {
+            font-size: 1.3em;
+            color: #1e293b;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .drop-zone-subtext {
+            font-size: 1em;
+            color: #64748b;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .browse-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 32px;
+            background: linear-gradient(135deg, #00d2ff 0%, #3a7bd5 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+            margin-top: 20px;
+        }
+        
+        .browse-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.6);
+        }
+        
+        .file-list {
+            margin-top: 30px;
+        }
+        
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+            border-left: 5px solid #667eea;
+        }
+        
+        .file-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .file-icon {
+            font-size: 2em;
+        }
+        
+        .file-details {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .file-name {
+            font-weight: 600;
+            color: #1e293b;
+        }
+        
+        .file-size {
+            font-size: 0.9em;
+            color: #64748b;
+        }
+        
+        .file-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        
+        .status-ready {
+            background: linear-gradient(135deg, #d4f4dd 0%, #b8e6c2 100%);
+            color: #166534;
+        }
+        
+        .status-uploading {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+        }
+        
+        .status-success {
+            background: linear-gradient(135deg, #86efac 0%, #4ade80 100%);
+            color: #166534;
+        }
+        
+        .status-error {
+            background: linear-gradient(135deg, #fecaca 0%, #fca5a5 100%);
+            color: #991b1b;
+        }
+        
+        .remove-button {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .remove-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+        
+        .upload-all-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 40px;
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 8px 25px rgba(86, 171, 47, 0.4);
+            width: 100%;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .upload-all-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(86, 171, 47, 0.6);
+        }
+        
+        .upload-all-button:disabled {
+            background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .instructions {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 30px;
+            border-left: 5px solid #3b82f6;
+        }
+        
+        .instructions h3 {
+            color: #1e40af;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .instructions ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .instructions li {
+            padding: 8px 0;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .instructions li:before {
+            content: "✓";
+            color: #16a34a;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        
+        .alert {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: slideDown 0.3s ease;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .alert-info {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            color: #1e40af;
+            border-left: 5px solid #3b82f6;
+        }
+        
+        .alert-success {
+            background: linear-gradient(135deg, #d4f4dd 0%, #b8e6c2 100%);
+            color: #166534;
+            border-left: 5px solid #16a34a;
+        }
+        
+        .alert-warning {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+            border-left: 5px solid #f59e0b;
+        }
+        
+        .alert-icon {
+            font-size: 1.5em;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .drop-zone {
+                padding: 40px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="home.html" class="back-button">🏠 Back to Main Menu</a>
+        
+        <div class="header">
+            <h1>📤 Upload Course Data</h1>
+            <p>Add or update CSV files for timetable generation</p>
+        </div>
+        
+        <div class="alert alert-success" id="serverStatus" style="display: none;">
+            <div class="alert-icon">✓</div>
+            <div>
+                <strong>Server Connected!</strong> Upload functionality is active. Files will be saved to input_files/sdtt_inputs/
+            </div>
+        </div>
+        
+        <div class="alert alert-warning" id="serverError" style="display: none;">
+            <div class="alert-icon">⚠️</div>
+            <div>
+                <strong>Server Offline:</strong> Please start the backend server by running: <code>py app.py</code>
+            </div>
+        </div>
+        
+        <div class="upload-section">
+            <h2 class="section-title">📁 Select CSV Files</h2>
+            
+            <div class="drop-zone" id="dropZone">
+                <div class="drop-zone-icon">📄</div>
+                <div class="drop-zone-text">Drag & Drop CSV Files Here</div>
+                <div class="drop-zone-subtext">or click to browse</div>
+                <button class="browse-button" onclick="document.getElementById('fileInput').click()">
+                    📂 Browse Files
+                </button>
+            </div>
+            
+            <input 
+                type="file" 
+                id="fileInput" 
+                class="file-input" 
+                accept=".csv" 
+                multiple
+            >
+        </div>
+        
+        <div class="file-list" id="fileList" style="display: none;">
+            <h2 class="section-title">📋 Selected Files</h2>
+            <div id="fileItems"></div>
+            <button class="upload-all-button" id="uploadButton" onclick="simulateUpload()">
+                🚀 Process Files
+            </button>
+        </div>
+
+        <!-- View generated timetable button (shown after generation) -->
+        <div id="viewGenerated" style="display:none; margin-top:18px;">
+            <button id="viewGeneratedBtn" class="upload-all-button" style="background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);">🔎 View Latest Generated Timetable</button>
+        </div>
+
+        <div class="file-list" id="versionsSection" style="display: none; margin-top: 30px;">
+            <h2 class="section-title">🕘 Generated Versions</h2>
+            <div id="versionsList">Loading versions...</div>
+            <button class="upload-all-button" id="refreshVersions" style="margin-top:12px; background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);" onclick="fetchVersions()">🔄 Refresh Versions</button>
+        </div>
+    </div>
+    
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const fileItems = document.getElementById('fileItems');
+        const uploadButton = document.getElementById('uploadButton');
+        let selectedFiles = [];
+
+        // API base auto-detection: prefer local server while developing
+        const REMOTE_API = 'https://automated-timetable-iiit-dharwad.onrender.com';
+        let API_BASE;
+        if (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:') {
+            API_BASE = 'http://localhost:5001';
+        } else {
+            API_BASE = REMOTE_API;
+        }
+        
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        // Highlight drop zone when dragging over it
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.classList.add('dragover');
+            }, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.classList.remove('dragover');
+            }, false);
+        });
+        
+        // Handle dropped files
+        dropZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        });
+        
+        // Handle clicked browse
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+        
+        // Click on drop zone to open file browser
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        function handleFiles(files) {
+            selectedFiles = Array.from(files).filter(file => file.name.endsWith('.csv'));
+            
+            if (selectedFiles.length === 0) {
+                showAlert('warning', 'Please select CSV files only.');
+                return;
+            }
+            
+            displayFiles();
+            fileList.style.display = 'block';
+        }
+        
+        function displayFiles() {
+            fileItems.innerHTML = '';
+            
+            selectedFiles.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.innerHTML = `
+                    <div class="file-info">
+                        <div class="file-icon">📄</div>
+                        <div class="file-details">
+                            <div class="file-name">${file.name}</div>
+                            <div class="file-size">${formatBytes(file.size)}</div>
+                        </div>
+                    </div>
+                    <div class="file-status">
+                        <span class="status-badge status-ready">Ready</span>
+                        <button class="remove-button" onclick="removeFile(${index})">✕ Remove</button>
+                    </div>
+                `;
+                fileItems.appendChild(fileItem);
+            });
+        }
+        
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            if (selectedFiles.length === 0) {
+                fileList.style.display = 'none';
+            } else {
+                displayFiles();
+            }
+        }
+        
+        function formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+        
+        async function simulateUpload() {
+            // Upload files to backend server
+            uploadButton.disabled = true;
+            uploadButton.innerHTML = '⏳ Uploading...';
+            
+            const statusBadges = document.querySelectorAll('.status-badge');
+            statusBadges.forEach(badge => {
+                badge.className = 'status-badge status-uploading';
+                badge.textContent = 'Uploading...';
+            });
+            
+            try {
+                // Create FormData object
+                const formData = new FormData();
+                selectedFiles.forEach(file => {
+                    formData.append('files[]', file);
+                });
+                
+                // Send to backend
+                const response = await fetch(`${API_BASE}/api/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    statusBadges.forEach(badge => {
+                        badge.className = 'status-badge status-success';
+                        badge.textContent = '✓ Uploaded';
+                    });
+                    
+                    uploadButton.innerHTML = '🔄 Regenerating Timetables...';
+                    uploadButton.style.background = 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)';
+                    
+                    const deleteMsg = result.deleted_count > 0 ? `Deleted ${result.deleted_count} old file(s). ` : '';
+                    showAlert('success', `${deleteMsg}Uploaded ${result.files.length} new file(s). Regenerating timetables...`);
+                    
+                    // AUTOMATICALLY REGENERATE TIMETABLES
+                    try {
+                        const regenResponse = await fetch(`${API_BASE}/api/regenerate`, {
+                            method: 'POST'
+                        });
+                        
+                        const regenResult = await regenResponse.json();
+                        
+                        if (regenResult.success) {
+                            uploadButton.innerHTML = '✓ Timetables Updated!';
+                            uploadButton.style.background = 'linear-gradient(135deg, #16a34a 0%, #22c55e 100%)';
+                            showAlert('success', '🎉 Timetables regenerated successfully! Refresh the timetable pages to see updates.');
+                            // If server returned an index_url, open it in a new tab and show persistent view button
+                            if (result.index_url) {
+                                try {
+                                    window.open(result.index_url, '_blank');
+                                } catch (e) {
+                                    // popup blocked - still show persistent button below
+                                }
+                                showViewButton(result.index_url);
+                            }
+                            // Refresh versions list to include the new one
+                            fetchVersions();
+                            
+                            // Reset after 5 seconds
+                            setTimeout(() => {
+                                selectedFiles = [];
+                                fileList.style.display = 'none';
+                                fileInput.value = '';
+                                uploadButton.disabled = false;
+                                uploadButton.innerHTML = '🚀 Upload Files';
+                                uploadButton.style.background = 'linear-gradient(135deg, #56ab2f 0%, #a8e063 100%)';
+                            }, 5000);
+                        } else {
+                            throw new Error(regenResult.error || 'Regeneration failed');
+                        }
+                    } catch (regenError) {
+                        uploadButton.innerHTML = '⚠️ Upload OK, Regen Failed';
+                        uploadButton.style.background = 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)';
+                        showAlert('warning', `Files uploaded but timetable regeneration failed: ${regenError.message}. You may need to regenerate manually.`);
+                        
+                        setTimeout(() => {
+                            selectedFiles = [];
+                            fileList.style.display = 'none';
+                            fileInput.value = '';
+                            uploadButton.disabled = false;
+                            uploadButton.innerHTML = '🚀 Upload Files';
+                            uploadButton.style.background = 'linear-gradient(135deg, #56ab2f 0%, #a8e063 100%)';
+                        }, 5000);
+                    }
+                } else {
+                    throw new Error(result.error || 'Upload failed');
+                }
+            } catch (error) {
+                console.error('Upload error:', error);
+                
+                statusBadges.forEach(badge => {
+                    badge.className = 'status-badge status-error';
+                    badge.textContent = '✕ Failed';
+                });
+                
+                uploadButton.disabled = false;
+                uploadButton.innerHTML = '🚀 Retry Upload';
+                
+                showAlert('error', `Upload failed: ${error.message}. Make sure the server is running (py app.py)`);
+            }
+        }
+        
+        // Check if server is running on page load
+        async function checkServerStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/api/health`);
+                const data = await response.json();
+                
+                if (data.status === 'healthy') {
+                    document.getElementById('serverStatus').style.display = 'flex';
+                    document.getElementById('serverError').style.display = 'none';
+                }
+            } catch (error) {
+                document.getElementById('serverStatus').style.display = 'none';
+                document.getElementById('serverError').style.display = 'flex';
+            }
+        }
+        
+        // Fetch and render versions
+        async function fetchVersions() {
+            const container = document.getElementById('versionsList');
+            container.innerHTML = 'Loading versions...';
+            try {
+                const resp = await fetch(`${API_BASE}/api/list-versions`);
+                const data = await resp.json();
+                if (!data.success) throw new Error(data.error || 'Failed to list versions');
+
+                if (!data.versions || data.versions.length === 0) {
+                    container.innerHTML = '<div class="alert alert-info">No versions found yet. Upload some CSVs to generate a timetable.</div>';
+                    document.getElementById('versionsSection').style.display = 'none';
+                    return;
+                }
+
+                document.getElementById('versionsSection').style.display = 'block';
+                container.innerHTML = '';
+
+                // If the most recent version has an index_path, show the view button for it
+                if (data.versions && data.versions.length > 0) {
+                    const newest = data.versions[0];
+                    if (newest.index_path) {
+                        const full = `${location.protocol}//${location.host}/${newest.index_path}`;
+                        showViewButton(full);
+                    }
+                }
+
+                data.versions.forEach(v => {
+                    const el = document.createElement('div');
+                    el.className = 'file-item';
+                    const created = new Date(v.created * 1000).toLocaleString();
+                    el.innerHTML = `
+                        <div class="file-info">
+                            <div class="file-icon">🗂️</div>
+                            <div class="file-details">
+                                <div class="file-name">${v.version} &nbsp; <small style="color:#64748b;">${created}</small></div>
+                                <div class="file-size">${v.input_count} input file(s)</div>
+                            </div>
+                        </div>
+                        <div class="file-status">
+                            ${v.index_path ? `<a class="status-badge status-success" href="/${v.index_path}" target="_blank">View</a>` : `<span class="status-badge status-ready">Processing</span>`}
+                        </div>
+                    `;
+                    container.appendChild(el);
+                });
+            } catch (err) {
+                container.innerHTML = `<div class="alert alert-error">Error fetching versions: ${err.message}</div>`;
+                document.getElementById('versionsSection').style.display = 'none';
+            }
+        }
+
+        function showViewButton(url) {
+            const wrapper = document.getElementById('viewGenerated');
+            const btn = document.getElementById('viewGeneratedBtn');
+            btn.onclick = () => window.open(url, '_blank');
+            wrapper.style.display = 'block';
+        }
+
+        // Check server status when page loads
+        window.addEventListener('load', () => { checkServerStatus(); fetchVersions(); });
+        
+        function showAlert(type, message) {
+            const existingAlerts = document.querySelectorAll('.alert:not(#infoAlert)');
+            existingAlerts.forEach(alert => alert.remove());
+            
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            
+            const icons = {
+                info: 'ℹ️',
+                success: '✓',
+                warning: '⚠️',
+                error: '✕'
+            };
+            
+            alert.innerHTML = `
+                <div class="alert-icon">${icons[type]}</div>
+                <div>${message}</div>
+            `;
+            
+            document.querySelector('.upload-section').insertBefore(alert, document.querySelector('.drop-zone'));
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

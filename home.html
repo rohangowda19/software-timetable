@@ -1,0 +1,121 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timetable System | IIIT Dharwad</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
+</head>
+<body>
+    
+    <!-- Background Elements -->
+    <div class="ambient-light"></div>
+    <div class="ambient-light"></div>
+
+    <div class="container">
+        <header>
+            <div class="institute-badge">
+                <span></span> IIIT Dharwad
+            </div>
+            <h1>Timetable </h1>
+            <p class="subtitle">Empowering your academic journey with smart, seamless scheduling.</p>
+        </header>
+
+        <main class="grid">
+            <!-- Daily Timetable Card -->
+            <a href="scheduler/web_reports/index.html" class="card primary">
+                <div class="icon-wrapper">
+                    📅
+                </div>
+                <h2>Daily Timetable</h2>
+                <p class="desc">Access weekly class schedules for all departments, semesters, and sections with ease.</p>
+                <div class="btn-card">
+                    <span>View Schedule</span>
+                    <span class="btn-arrow">→</span>
+                </div>
+            </a>
+
+            <!-- Exam Timetable Card -->
+            <!-- Note: This card is a div because it contains interactive elements (dropdown) -->
+            <div class="card accent" style="cursor: pointer;">
+                <div class="icon-wrapper">
+                    📝
+                </div>
+                <h2>Exam Timetable</h2>
+                <p class="desc">View exam schedules, seating arrangements, and classroom allocations.</p>
+                
+                <div class="btn-card">
+                    <span>Menu Options</span>
+                    <span class="btn-arrow">↓</span>
+                </div>
+
+                <div class="dropdown-menu">
+                    <a href="archive/exam_scheduler/exam_config.html" class="dropdown-item">
+                        <span class="dropdown-icon">⚙️</span>
+                        <span>Configure & Generate</span>
+                    </a>
+                    <a href="archive/exam_scheduler/outputs/exam_timetable.html" class="dropdown-item">
+                        <span class="dropdown-icon">📋</span>
+                        <span>View Timetable</span>
+                    </a>
+                    <a href="archive/exam_scheduler/outputs/seating_charts_viewer.html" class="dropdown-item">
+                        <span class="dropdown-icon">🪑</span>
+                        <span>Seating Charts</span>
+                    </a>
+                    <a href="archive/exam_scheduler/outputs/exam_schedule.csv" download class="dropdown-item">
+                        <span class="dropdown-icon">📊</span>
+                        <span>Download Schedule</span>
+                    </a>
+                    <a href="archive/exam_scheduler/outputs/seating_summary.csv" download class="dropdown-item">
+                        <span class="dropdown-icon">📄</span>
+                        <span>Download Seating</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Upload Data Card -->
+            <a href="dashboard.html" class="card success">
+                <div class="icon-wrapper">
+                    📤
+                </div>
+                <h2>Upload Data</h2>
+                <p class="desc">Add or update CSV course data files for timetable generation.</p>
+                <div class="btn-card">
+                    <span>Upload Files</span>
+                    <span class="btn-arrow">→</span>
+                </div>
+            </a>
+        </main>
+
+        <footer>
+            <p>Made with <span class="heart"></span> by The Null Pointers</p>
+
+        </footer>
+    </div>
+
+    <script>
+        // Simple script to handle card interactions
+        document.addEventListener('DOMContentLoaded', () => {
+            const cards = document.querySelectorAll('.card');
+            
+            cards.forEach(card => {
+                card.addEventListener('click', (e) => {
+                    // Check if clicked element is a link or inside a link
+                    if (e.target.closest('a')) return;
+                    
+                    // Toggle expanded class for dropdowns
+                    if (card.querySelector('.dropdown-menu')) {
+                        card.classList.toggle('expanded');
+                    }
+                });
+                
+                // Mouse leave to close
+                card.addEventListener('mouseleave', () => {
+                    card.classList.remove('expanded');
+                });
+            });
+        });
+    </script>
+</body>
+</html>

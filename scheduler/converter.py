@@ -1,0 +1,1979 @@
+"""Convert Excel timetables to HTML format with interactive viewer"""
+import pandas as pd
+import os
+from pathlib import Path
+
+class TimetableHTMLConverter:
+    def __init__(self, input_dir='timetable_outputs', output_dir='timetable_html'):
+        self.input_dir = input_dir
+        self.output_dir = output_dir
+        os.makedirs(output_dir, exist_ok=True)
+        
+    def csv_to_html(self, csv_file, html_file):
+        """Convert CSV timetable to beautiful HTML"""
+        try:
+            df = pd.read_csv(csv_file, index_col=0)
+            
+            # Get timetable info from filename
+            filename = Path(csv_file).stem
+            parts = filename.replace('_Timetable', '').split('_')
+            dept = parts[0]
+            semester = parts[1]
+            section = parts[2]
+            
+            # Load elective information if available
+            elective_file = csv_file.replace('.csv', '_Electives.txt')
+            electives_html = self._load_electives(elective_file)
+            
+            html_content = f"""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{dept} - {semester} - {section} Timetable</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {{
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }}
+        
+        body {{
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #00d2ff 0%, #3a7bd5 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }}
+        
+        .container {{
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }}
+        
+        .header {{
+            background: linear-gradient(135deg, #00d2ff 0%, #3a7bd5 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }}
+        
+        .header h1 {{
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }}
+        
+        .header .subtitle {{
+            font-size: 1.2em;
+            opacity: 0.9;
+        }}
+        
+        .back-button {{
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px;
+            padding: 14px 32px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.05em;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 20px rgba(86, 171, 47, 0.35);
+            position: relative;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }}
+        
+        .back-button::before {{
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }}
+        
+        .back-button:hover {{
+            transform: translateY(-3px) scale(1.02);
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+        }}
+        
+        .download-btn {{
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border: 1px solid #cbd5e1; /* Visible border */
+            border-radius: 50px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            font-size: 14px;
+            background: #f8fafc; /* Light gray background */
+            color: #334155; /* Dark text */
+        }}
+        
+        .download-btn:hover {{
+            transform: translateY(-2px);
+            background: #f1f5f9;
+            border-color: #94a3b8;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            color: #0f172a;
+        }}
+        
+        .timetable-wrapper {{
+            padding: 0;
+            overflow-x: auto;
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+        }}
+
+        .legend {{
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            padding: 24px;
+            background-color: transparent;
+            margin-top: 20px;
+            border-top: 1px solid rgba(0,0,0,0.05);
+        }}
+        
+        .legend-item {{
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-size: 0.9em;
+        }}
+        
+        .legend-color {{
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }}
+        
+        .electives-section {{
+            padding: 30px;
+            background: transparent;
+            margin: 40px 0;
+            border-top: 1px solid rgba(0,0,0,0.05);
+        }}
+        
+        .electives-section h2 {{
+            color: #334155;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }}
+        
+        .elective-note {{
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            color: var(--text-muted);
+        }}
+        
+        .electives-container {{
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }}
+        
+        .basket-card {{
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+        }}
+        
+        .basket-card:hover {{
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }}
+        
+        .basket-card h3 {{
+            color: var(--primary-dark);
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding-bottom: 10px;
+        }}
+        
+        .course-list {{
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }}
+        
+        .course-list li {{
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 6px;
+            border-left: 3px solid var(--accent);
+            font-size: 0.9em;
+            color: var(--text-main);
+        }}
+        
+        .classroom-info {{
+            color: var(--text-muted);
+            font-size: 0.85em;
+            margin-top: 4px;
+            display: block;
+        }}
+        
+        .basket-classroom {{
+            background: #e0f2fe; /* Light sky blue */
+            color: #0284c7;
+            padding: 6px 12px;
+            border-radius: 6px;
+            margin: 10px 0 15px 0;
+            font-size: 0.9em;
+            text-align: center;
+            font-weight: 500;
+        }}
+        
+        @media print {{
+            body {{
+                background: white;
+            }}
+            
+            .back-button, .legend {{
+                display: none;
+            }}
+            
+            .container {{
+                box-shadow: none;
+                max-width: 100%;
+                margin: 0;
+                padding: 0;
+            }}
+            
+            td, th {{
+                border: 1px solid #ddd;
+            }}
+        }}
+        
+        @media (max-width: 768px) {{
+            .header h1 {{
+                font-size: 1.5em;
+            }}
+            
+            th, td {{
+                padding: 8px;
+                font-size: 0.8em;
+            }}
+            
+            .download-buttons {{
+                flex-direction: column;
+                align-items: center;
+            }}
+            
+            .download-btn {{
+                width: 80%;
+                max-width: 300px;
+                justify-content: center;
+            }}
+        }}
+        
+        /* ============================================ */
+        /* ROBUST TABLE STYLES (Restored & Enhanced) */
+        /* ============================================ */
+        
+        table {{
+            width: 100%;
+            border-collapse: collapse; /* Ensure grid lines connect */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+            background: white;
+            border: 2px solid #cbd5e1; /* Strong outer border */
+            margin-bottom: 30px;
+        }}
+        
+        thead {{
+            background: #f1f5f9;
+            border-bottom: 2px solid #94a3b8;
+        }}
+        
+        th {{
+            padding: 16px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.95em;
+            letter-spacing: 0.05em;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            text-transform: uppercase;
+        }}
+        
+        th.time-slot {{
+            background: #e2e8f0;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            width: 120px;
+        }}
+        
+        td {{
+            padding: 0;
+            border: 1px solid #cbd5e1;
+            vertical-align: top;
+            height: 100px;
+            position: relative;
+            background-color: #ffffff;
+        }}
+        
+        /* Zebra Striping */
+        tbody tr:nth-child(even) td {{
+            background-color: #f8fafc;
+        }}
+        
+        /* Hover Effect */
+        tbody tr:hover td {{
+            background-color: #f1f5f9;
+            transition: background-color 0.1s ease;
+        }}
+
+        /* FLEXIBLE AFTERNOON SLOT DURATION BARS */
+        
+        .afternoon-flex-slot {{
+            position: relative;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px;
+            overflow: hidden;
+            min-height: 85px;
+            border: none;
+            padding: 0;
+        }}
+        
+        .session-container {{
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }}
+        
+        .duration-bar-wrapper {{
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            width: 100%;
+        }}
+        
+        .duration-bar {{
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 12px;
+            font-weight: 600;
+            color: white;
+            text-align: center;
+            position: relative;
+            transition: all 0.2s ease;
+            border-radius: 6px;
+            width: 100%;
+            gap: 6px;
+        }}
+        
+        .cell-content {{
+            padding: 12px;
+            height: 100%;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-sizing: border-box;
+            word-break: break-word; /* Ensure long codes wrap */
+        }}
+
+        .cell-inner {{
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }}
+        
+        .duration-segment {{
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            border-radius: 4px 0 0 4px;
+            opacity: 0.95;
+            z-index: 1;
+        }}
+        
+        .tutorial-seg {{
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border-left: 4px solid #047857;
+        }}
+        
+        .cell-text {{
+            position: relative;
+            z-index: 2;
+            padding: 6px 8px;
+            font-weight: 600;
+            color: #0f172a;
+            text-align: center;
+        }}
+        
+        .lab-duration {{
+            background: #faf5ff;
+            color: #6b21a8;
+            border-left: 3px solid #a855f7;
+        }}
+        
+        .lecture-duration {{
+            background: #ffffff;
+            color: #0f172a;
+            border-left: 3px solid #0ea5e9;
+        }}
+        
+        .tutorial-duration {{
+            background: #f0fdfa;
+            color: #115e59;
+            border-left: 3px solid #14b8a6;
+        }}
+        
+        .duration-tag {{
+            background: rgba(255, 255, 255, 0.25);
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 0.75em;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }}
+        
+        .course-info {{
+            font-size: 0.95em;
+            line-height: 1.4;
+        }}
+        
+        .afternoon-flex-slot:hover {{
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+            transition: all 0.2s ease;
+        }}
+        
+        .duration-bar:hover {{
+            filter: brightness(1.05);
+        }}
+        
+        .hover-effect:hover {{
+            background: rgba(0,0,0,0.01);
+        }}
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        // ... (script content is unchanged but avoiding re-printing large block) ...
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 {dept} Timetable</h1>
+            <div class="subtitle">{semester} - {section}</div>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin: 20px; flex-wrap: wrap;">
+            <a href="index.html" class="back-button">← Back to Timetable Menu</a>
+        </div>
+        
+        <div class="download-section">
+
+        
+        .legend {{
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            padding: 24px;
+            background-color: transparent;
+            margin-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }}
+        
+        .legend-item {{
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-size: 0.9em;
+        }}
+        
+        .legend-color {{
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }}
+        
+        .electives-section {{
+            padding: 30px;
+            background: transparent;
+            margin: 40px 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }}
+        
+        .electives-section h2 {{
+            color: white;
+            border-radius: 10px;
+            margin: 20px;
+        }}
+        
+        .legend-item {{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }}
+        
+        .legend-color {{
+            width: 30px;
+            height: 20px;
+            border-radius: 4px;
+        }}
+        
+        .electives-section {{
+            padding: 30px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            margin: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }}
+        
+        .electives-section h2 {{
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }}
+        
+        .elective-note {{
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            color: var(--text-muted);
+        }}
+        
+        .electives-container {{
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }}
+        
+        .basket-card {{
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.2s ease;
+        }}
+        
+        .basket-card:hover {{
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }}
+        
+        .basket-card h3 {{
+            color: var(--primary-dark);
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding-bottom: 10px;
+        }}
+        
+        .course-list {{
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }}
+        
+        .course-list li {{
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 6px;
+            border-left: 3px solid var(--accent);
+            font-size: 0.9em;
+            color: var(--text-main);
+        }}
+        
+        .classroom-info {{
+            color: var(--text-muted);
+            font-size: 0.85em;
+            margin-top: 4px;
+            display: block;
+        }}
+        
+        .basket-classroom {{
+            background: #e0f2fe; /* Light sky blue */
+            color: #0284c7;
+            padding: 6px 12px;
+            border-radius: 6px;
+            margin: 10px 0 15px 0;
+            font-size: 0.9em;
+            text-align: center;
+            font-weight: 500;
+        }}
+        
+        @media print {{
+            body {{
+                background: white;
+            }}
+            
+            .back-button, .legend {{
+                display: none;
+            }}
+            
+            .container {{
+                box-shadow: none;
+                max-width: 100%;
+                margin: 0;
+                padding: 0;
+            }}
+            
+            td, th {{
+                border: 1px solid #ddd;
+            }}
+        }}
+        
+        @media (max-width: 768px) {{
+            .header h1 {{
+                font-size: 1.5em;
+            }}
+            
+            th, td {{
+                padding: 8px;
+                font-size: 0.8em;
+            }}
+            
+            .download-buttons {{
+                flex-direction: column;
+                align-items: center;
+            }}
+            
+            .download-btn {{
+                width: 80%;
+                max-width: 300px;
+                justify-content: center;
+            }}
+        }}
+        
+        /* ============================================ */
+        /* ROBUST TABLE STYLES (Restored & Enhanced) */
+        /* ============================================ */
+        
+        table {{
+            width: 100%;
+            border-collapse: collapse; /* Ensure grid lines connect */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+            background: white;
+            border: 2px solid #cbd5e1; /* Strong outer border */
+            margin-bottom: 30px;
+        }}
+        
+        thead {{
+            background: #f1f5f9;
+            border-bottom: 2px solid #94a3b8; /* Clear separation for header */
+        }}
+        
+        th {{
+            padding: 16px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.95em;
+            letter-spacing: 0.05em;
+            color: #334155;
+            border: 1px solid #cbd5e1; /* Visible grid borders */
+            text-transform: uppercase;
+        }}
+        
+        th.time-slot {{
+            background: #e2e8f0;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            width: 120px; /* Fixed width for time column */
+        }}
+        
+        td {{
+            padding: 0;
+            border: 1px solid #cbd5e1; /* Visible grid borders for all cells */
+            vertical-align: top;
+            height: 100px;
+            position: relative;
+            background-color: #ffffff;
+        }}
+        
+        /* Zebra Striping */
+        tbody tr:nth-child(even) td {{
+            background-color: #f8fafc;
+        }}
+        
+        /* Hover Effect */
+        tbody tr:hover td {{
+            background-color: #f1f5f9;
+            transition: background-color 0.1s ease;
+        }}
+
+        /* FLEXIBLE AFTERNOON SLOT DURATION BARS */
+        /* ============================================ */
+        
+        .afternoon-flex-slot {{
+            position: relative;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px;
+            overflow: hidden;
+            min-height: 85px;
+            border: none;
+            padding: 0;
+        }}
+        
+        .session-container {{
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }}
+        
+        .duration-bar-wrapper {{
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            width: 100%;
+        }}
+        
+        .duration-bar {{
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 12px;
+            font-weight: 600;
+            color: white;
+            text-align: center;
+            position: relative;
+            transition: all 0.2s ease;
+            border-radius: 6px;
+            width: 100%;
+            gap: 6px;
+        }}
+        /* Cell inner wrapper for regular slots to show fractional duration */
+        .cell-inner {{
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }}
+
+        .duration-segment {{
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            border-radius: 4px 0 0 4px;
+            opacity: 0.95;
+            z-index: 1;
+        }}
+
+        .tutorial-seg {{
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border-left: 4px solid #047857;
+        }}
+
+        .cell-text {{
+            position: relative;
+            z-index: 2;
+            padding: 6px 8px;
+            font-weight: 600;
+            color: #0f172a; /* dark text over colored background */
+            text-align: center;
+        }}
+        
+        /* Lab - Full 2 hours (100%) */
+        .lab-duration {{
+            background: #faf5ff;
+            color: #6b21a8;
+            border-left: 3px solid #a855f7;
+        }}
+        
+        /* Lecture - 1.5 hours (75% of 2 hours) */
+        .lecture-duration {{
+            background: #ffffff;
+            color: #0f172a;
+            border-left: 3px solid #0ea5e9;
+        }}
+        
+        /* Tutorial - 1 hour (50% of 2 hours) */
+        .tutorial-duration {{
+            background: #f0fdfa;
+            color: #115e59;
+            border-left: 3px solid #14b8a6;
+        }}
+        
+        .duration-tag {{
+            background: rgba(255, 255, 255, 0.25);
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 0.75em;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }}
+        
+        .course-info {{
+            font-size: 0.95em;
+            line-height: 1.4;
+        }}
+        
+        /* Hover effects for afternoon slots */
+        .afternoon-flex-slot:hover {{
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+            transition: all 0.2s ease;
+        }}
+        
+        .duration-bar:hover {{
+            filter: brightness(1.05);
+        }}
+        
+        .hover-effect:hover {{
+            background: rgba(0,0,0,0.01);
+        }}
+
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        function downloadAsImage() {{
+            const button = event.target;
+            const originalText = button.innerHTML;
+            button.innerHTML = '⏳ Generating...';
+            button.disabled = true;
+            
+            // Get the timetable container
+            const timetableContainer = document.querySelector('.container');
+            
+            // Configure html2canvas options
+            const options = {{
+                scale: 2, // Higher quality
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#ffffff',
+                width: timetableContainer.scrollWidth,
+                height: timetableContainer.scrollHeight,
+                scrollX: 0,
+                scrollY: 0
+            }};
+            
+            html2canvas(timetableContainer, options).then(canvas => {{
+                // Create download link
+                const link = document.createElement('a');
+                link.download = '{filename}_timetable.png';
+                link.href = canvas.toDataURL('image/png');
+                
+                // Trigger download
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                // Reset button
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }}).catch(error => {{
+                console.error('Error generating image:', error);
+                alert('Error generating image. Please try again.');
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }});
+        }}
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 {dept} Timetable</h1>
+            <div class="subtitle">{semester} - {section}</div>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin: 20px; flex-wrap: wrap;">
+            <a href="index.html" class="back-button">← Back to Timetable Menu</a>
+        </div>
+        
+        <div class="download-section"
+            <h3>📥 Download Timetable</h3>
+            <div class="download-buttons">
+                <a href="../timetable_outputs/{filename}.csv" class="download-btn csv-btn" download="{filename}.csv">
+                    📊 Download CSV
+                </a>
+                <button class="download-btn image-btn" onclick="downloadAsImage()">
+                    🖼️ Download as Image
+                </button>
+            </div>
+        </div>
+        
+        <div class="timetable-wrapper">
+            {self._generate_table(df)}
+        </div>
+        
+        {electives_html}
+    </div>
+</body>
+</html>
+"""
+            
+            with open(html_file, 'w', encoding='utf-8') as f:
+                f.write(html_content)
+            
+            return True
+        except Exception as e:
+            import traceback
+            print(f"Error converting {csv_file}: {e}")
+            traceback.print_exc()
+            return False
+    
+    def _load_electives(self, elective_file):
+        """Load elective information from text file and format as HTML"""
+        if not os.path.exists(elective_file):
+            return ""  # No electives for this timetable
+        
+        try:
+            with open(elective_file, 'r', encoding='utf-8') as f:
+                content = f.read()
+            
+            # Parse the elective file
+            html = """
+        <div class="electives-section">
+            <h2>📚 Elective Courses</h2>
+            <p class="elective-note">Students must choose <strong>ONE course</strong> from each basket below:</p>
+            <div class="electives-container">
+"""
+            
+            # Split by basket
+            baskets = content.split('Basket ')[1:]  # Skip header
+            
+            for basket_content in baskets:
+                lines = basket_content.strip().split('\n')
+                basket_name = lines[0].replace(':', '').strip()
+                
+                html += f"""
+                <div class="basket-card">
+                    <h3>Basket {basket_name}</h3>
+                    <ul class="course-list">
+"""
+                
+                # Parse courses with their classrooms
+                # Format is:
+                #   • COURSE_CODE: Course Title
+                #     Classroom: C101
+                i = 2  # Skip basket name and separator line
+                while i < len(lines):
+                    line = lines[i].strip()
+                    
+                    # Check if this is a course line (starts with bullet)
+                    if line.startswith('•') or line.startswith('â€¢'):
+                        course_info = line.replace('•', '').replace('â€¢', '').strip()
+                        
+                        # Check if next line has classroom info
+                        classroom = None
+                        if i + 1 < len(lines):
+                            next_line = lines[i + 1].strip()
+                            if next_line.startswith('Classroom:'):
+                                classroom = next_line.split('Classroom:')[1].strip()
+                                i += 1  # Skip the classroom line in next iteration
+                        
+                        # Render course with classroom
+                        if course_info and not course_info.startswith('-'):
+                            if classroom and classroom not in ['nan', 'None', 'TBD', '']:
+                                html += f'                        <li><strong>{course_info}</strong><br><span style="color: #3b82f6; font-size: 0.9em;">📍 {classroom}</span></li>\n'
+                            else:
+                                html += f'                        <li><strong>{course_info}</strong></li>\n'
+                    
+                    i += 1
+                
+                html += """
+                    </ul>
+                </div>
+"""
+            
+            html += """
+            </div>
+        </div>
+"""
+            
+            # Check if there are "After Midsems" electives
+            if 'AFTER MIDSEMS' in content:
+                html += """
+        <div class="after-midsems-section" style="margin-top: 30px; padding: 25px; background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border-radius: 15px; border: 3px solid #f59e0b;">
+            <h2 style="color: #92400e; margin-bottom: 15px;">🔄 After Midsems - Second Half Electives</h2>
+            <p style="color: #78350f; font-weight: 600; margin-bottom: 20px;">These elective baskets will be offered <strong>after mid-semester exams</strong> in the same time slots:</p>
+            <div class="electives-container">
+"""
+                # Parse After Midsems section
+                after_midsems_section = content.split('AFTER MIDSEMS')[1] if 'AFTER MIDSEMS' in content else ""
+                after_baskets = after_midsems_section.split('Basket ')[1:] if after_midsems_section else []
+                
+                for basket_content in after_baskets:
+                    lines = basket_content.strip().split('\n')
+                    basket_name = lines[0].replace(':', '').replace('(After Midsems)', '').strip()
+                    
+                    html += f"""
+                <div class="basket-card" style="border: 2px solid #f59e0b; background: white;">
+                    <h3 style="color: #92400e;">Basket {basket_name} <span style="font-size: 0.8em; color: #f59e0b;">(After Midsems)</span></h3>
+                    <ul class="course-list">
+"""
+                    
+                    # Parse courses
+                    i = 2  # Skip basket name and separator
+                    while i < len(lines):
+                        line = lines[i].strip()
+                        if line.startswith('•'):
+                            course_info = line.replace('•', '').strip()
+                            classroom = None
+                            # Check if next line has classroom
+                            if i + 1 < len(lines) and 'Classroom:' in lines[i + 1]:
+                                classroom = lines[i + 1].split('Classroom:')[1].strip()
+                                i += 1
+                            
+                            html += f'                        <li><strong>{course_info}</strong>'
+                            if classroom and classroom not in ['nan', '-', '']:
+                                html += f'<br><span class="classroom-info">📍 {classroom}</span>'
+                            html += '</li>\n'
+                        i += 1
+                    
+                    html += """
+                    </ul>
+                </div>
+"""
+                
+                html += """
+            </div>
+            <p style="margin-top: 20px; color: #78350f; font-style: italic; font-size: 0.95em;">
+                💡 <strong>Note:</strong> These courses will replace the current electives in the timetable after midsem exams, using the same classroom and time slots.
+            </p>
+        </div>
+"""
+            
+            return html
+            
+        except Exception as e:
+            print(f"Warning: Could not load electives from {elective_file}: {e}")
+            return ""
+    
+    def _generate_table(self, df):
+        """Generate HTML table from DataFrame with duration bar support"""
+        html = '<table>\n<thead>\n<tr>\n'
+        
+        # Header row
+        html += '<th style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">Day/Time</th>\n'
+        for col in df.columns:
+            # Check if this is an afternoon flexible slot
+            if self._is_afternoon_flex_slot(col):
+                html += f'<th class="time-slot" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);">⏰ {col} <br><small style="font-size:0.8em;opacity:0.9">📦 2-Hour Flexible</small></th>\n'
+            else:
+                html += f'<th class="time-slot">⏰ {col}</th>\n'
+        html += '</tr>\n</thead>\n<tbody>\n'
+        
+        # Data rows
+        for day in df.index:
+            html += '<tr>\n'
+            html += f'<td class="day-column">{day}</td>\n'
+            
+            for col in df.columns:
+                cell_value = str(df.loc[day, col])
+                
+                # Check if this is an afternoon flexible slot
+                if self._is_afternoon_flex_slot(col):
+                    html += self._render_flex_slot_cell(cell_value, col)
+                else:
+                    cell_class = self._get_cell_class(cell_value)
+                    # Clean display value (remove [EVENING] label)
+                    display_value = cell_value.replace('[EVENING]', '').strip()
+                    # For regular slots (non-flex), show tutorials with fractional colored bar
+                    # Clean display value (remove duration markers and EVENING label)
+                    display_clean = display_value.replace('[120min]', '').replace('[90min]', '').replace('[60min]', '').replace('[EVENING]', '').strip()
+
+                    # Robust tutorial detection (case-insensitive) for regular slots
+                    val_lower = cell_value.lower()
+                    is_tutorial = ('[60min]' in val_lower) or ('-t-' in val_lower) or ('tutorial' in val_lower)
+
+                    if is_tutorial:
+                        # Regular slot capacity is 90 minutes
+                        slot_capacity = 90
+                        dur = 60
+
+                        width_pct = round((dur / slot_capacity) * 100, 2)
+
+                        # Build a clean display label: show course and explicit "Tutorial (1 hour)"
+                        # Remove any bracketed duration markers and tutorial markers from the raw text
+                        cleaned = display_clean.replace('[60min]', '').replace('[90min]', '').replace('[120min]', '')
+                        cleaned = cleaned.replace('-T-', '').replace('-t-', '').replace('  ', ' ').strip()
+
+                        # If classroom info is present around a pipe '|' keep it
+                        display_label = f"{cleaned} \u2014 Tutorial (1 hour)"
+
+                        html += (
+                            f'<td class="{cell_class}">'
+                            f'<div class="cell-inner">'
+                            f'<div class="duration-segment tutorial-seg" style="width:{width_pct}%;"></div>'
+                            f'<div class="cell-text">{display_label}</div>'
+                            f'</div></td>\n'
+                        )
+                    else:
+                        # Wrap content in a styled container
+                        html += f'''
+<td class="{cell_class}">
+    <div class="cell-content">
+        {display_clean}
+    </div>
+</td>
+'''
+            
+            html += '</tr>\n'
+        
+        html += '</tbody>\n</table>'
+        return html
+    
+    def _is_afternoon_flex_slot(self, time_slot):
+        """Check if a time slot is an afternoon flexible slot (2 hours)"""
+        # Afternoon flexible slots: 14:30-16:30 and 16:30-18:30
+        flex_patterns = ['14:30-16:30', '16:30-18:30']
+        return any(pattern in time_slot for pattern in flex_patterns)
+    
+    def _render_flex_slot_cell(self, cell_value, time_slot):
+        """Render a flexible afternoon slot cell with duration bar"""
+        # Check for free slot or lunch
+        if cell_value.lower() == 'free':
+            return '<td class="free-slot">Free</td>\n'
+        elif 'lunch' in cell_value.lower():
+            return '<td class="lunch-break">🍽️ LUNCH BREAK</td>\n'
+        
+        # Parse duration from cell value (e.g., "[120min]", "[90min]", "[60min]")
+        duration_minutes = 120  # Default to full slot
+        duration_class = 'lab-duration'  # Default
+        duration_label = '2 Hours'
+        
+        if '[120min]' in cell_value:
+            duration_minutes = 120
+            duration_class = 'lab-duration'
+            duration_label = '2 Hours'
+        elif '[90min]' in cell_value:
+            duration_minutes = 90
+            duration_class = 'lecture-duration'
+            duration_label = '1.5 Hours'
+        elif '[60min]' in cell_value:
+            duration_minutes = 60
+            duration_class = 'tutorial-duration'
+            duration_label = '1 Hour'
+        elif 'Lab' in cell_value or 'lab' in cell_value:
+            duration_class = 'lab-duration'
+            duration_label = '2 Hours'
+        elif '-T-' in cell_value or 'Tutorial' in cell_value:
+            duration_class = 'tutorial-duration'
+            duration_minutes = 60
+            duration_label = '1 Hour'
+        else:
+            duration_class = 'lecture-duration'
+            duration_minutes = 90
+            duration_label = '1.5 Hours'
+        
+        # Clean cell value for display (remove duration markers and EVENING label)
+        display_value = cell_value.replace('[120min]', '').replace('[90min]', '').replace('[60min]', '').replace('[EVENING]', '').strip()
+        
+        # Generate cell HTML with duration bar
+        cell_html = f'''<td class="afternoon-flex-slot">
+    <div class="session-container">
+        <div class="duration-bar-wrapper">
+            <div class="duration-bar {duration_class}">
+                <div class="course-info">{display_value}</div>
+                <div class="duration-tag">{duration_label}</div>
+            </div>
+        </div>
+    </div>
+</td>
+'''
+        return cell_html
+    
+    def _get_cell_class(self, value):
+        """Determine CSS class based on cell content"""
+        value_lower = value.lower()
+        
+        if 'lunch break' in value_lower:
+            return 'lunch-break'
+        elif value_lower == 'free':
+            return 'free-slot'
+        elif 'elective' in value_lower:
+            return 'common-course'  # Use same styling as common courses (yellow/amber)
+        elif 'common' in value_lower:
+            return 'common-course'
+        elif 'lab' in value_lower:
+            return 'lab-slot'
+        elif '-t-' in value_lower:
+            return 'tutorial-slot'
+        else:
+            return 'course-slot'
+    
+    def create_index_page(self, timetables):
+        """Create main index page for timetable selection"""
+        
+        # Organize timetables by department
+        dept_data = {}
+        for tt in timetables:
+            filename = Path(tt).stem
+            parts = filename.replace('_Timetable', '').split('_')
+            dept = parts[0]
+            semester = parts[1]
+            section = parts[2]
+            
+            if dept not in dept_data:
+                dept_data[dept] = {}
+            if semester not in dept_data[dept]:
+                dept_data[dept][semester] = []
+            
+            dept_data[dept][semester].append({
+                'section': section,
+                'file': Path(tt).stem + '.html'
+            })
+        
+        html_content = f"""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Null Pointers Timetable Viewer</title>
+    <!-- Link to main project styles for consistent Oceanic theme -->
+    <link rel="stylesheet" href="../../assets/css/style.css">
+    <style>
+        /* Overrides for specific timetable layout needs */
+        body {{
+            /* Inherits background from style.css */
+            min-height: 100vh;
+            padding: 40px 20px;
+            display: block; /* Override flex center from style.css if needed */
+        }}
+
+        .container {{
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 10;
+        }}
+
+        .header {{
+            text-align: center;
+            margin-bottom: 60px;
+            animation: fadeInDown 0.8s ease-out;
+        }}
+        
+        /* Typography inherits from style.css (Outfit) */
+        .header h1 {{
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #fff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }}
+
+        .departments {{
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+        }}
+
+        /* Glassmorphism Cards */
+        .department-card {{
+            background: var(--surface);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--card-radius);
+            padding: 32px;
+            transition: var(--transition);
+        }}
+
+        .department-card:hover {{
+            transform: translateY(-8px);
+            background: var(--surface-hover);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: var(--glass-shadow);
+        }}
+
+        .dept-header {{
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }}
+
+        .dept-icon {{
+            font-size: 2.5em;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.2));
+        }}
+
+        .dept-info h2 {{
+            font-size: 1.8rem;
+            color: var(--text-main);
+            margin: 0;
+        }}
+
+        .dept-info p {{
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-top: 4px;
+        }}
+
+        .semester-group {{
+            margin-bottom: 24px;
+        }}
+
+        .semester-title {{
+            color: var(--secondary); /* Cyan */
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }}
+
+        .section-buttons {{
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 12px;
+        }}
+
+        .timetable-link {{
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            text-decoration: none;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            border: 1px solid transparent;
+        }}
+
+        .timetable-link:hover {{
+            background: var(--primary);
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3); /* Sky blue glow */
+            transform: translateY(-2px);
+        }}
+
+        .back-to-main {{
+            position: fixed;
+            top: 40px;
+            left: 40px;
+            padding: 12px 24px;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }}
+
+        .back-to-main:hover {{
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }}
+        
+        @media (max-width: 768px) {{
+            .back-to-main {{
+                position: static;
+                display: inline-flex;
+                margin-bottom: 30px;
+            }}
+            .header h1 {{ font-size: 2.5rem; }}
+            .container {{ padding: 0 10px; }}
+        }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../../home.html" class="back-to-main">
+            <span>←</span> Back to Home
+        </a>
+        
+        <div class="header">
+            <h1>Timetable Viewer</h1>
+            <p>Select your department and section</p>
+        </div>
+        
+        <div class="departments">
+"""
+        
+        # Department mapping
+        dept_names = {
+            'CSE': 'Computer Science & Engineering',
+            'DSAI': 'Data Science & AI',
+            'ECE': 'Electronics & Communication'
+        }
+        
+        dept_emojis = {
+            'CSE': '💻',
+            'DSAI': '📊',
+            'ECE': '⚡'
+        }
+        
+        for dept in sorted(dept_data.keys()):
+            html_content += f"""
+            <div class="department-card">
+                <div class="dept-header">
+                    <div class="dept-icon">{dept_emojis.get(dept, '🎓')}</div>
+                    <div class="dept-info">
+                        <h2>{dept}</h2>
+                        <p>{dept_names.get(dept, dept)}</p>
+                    </div>
+                </div>
+"""
+            
+            for semester in sorted(dept_data[dept].keys()):
+                html_content += f"""
+                <div class="semester-group">
+                    <div class="semester-title">📚 {semester}</div>
+"""
+                
+                # Check if DSAI or ECE (they don't have sections)
+                if dept in ['DSAI', 'ECE'] and len(dept_data[dept][semester]) == 1:
+                    section_info = dept_data[dept][semester][0]
+                    file = section_info['file']
+                    html_content += f"""
+                    <div class="section-buttons">
+                        <a href="{file}" class="timetable-link">View Schedule</a>
+                    </div>
+"""
+                else:
+                    # CSE has sections
+                    html_content += """
+                    <div class="section-buttons">
+"""
+                    for section_info in dept_data[dept][semester]:
+                        section = section_info['section']
+                        file = section_info['file']
+                        html_content += f"""
+                        <a href="{file}" class="timetable-link">Section {section}</a>
+"""
+                
+                html_content += """
+                </div>
+"""
+            
+            html_content += """
+            </div>
+"""
+        
+        html_content += """
+        </div>
+        
+        <!-- Editor Panel (loads selected timetable into iframe for viewing/editing) -->
+        <div id="editorPanel" style="margin-top:40px; display:none; gap:20px; align-items:flex-start;">
+            <div style="flex:1;">
+                <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;">
+                    <button id="closeEditor" class="timetable-link" style="background:#ef4444;">Close Editor</button>
+                    <label style="color:#fff; font-weight:600;">Editor Mode:</label>
+                    <button id="toggleEdit" class="timetable-link" style="background:#10b981;">Enable Edit</button>
+                    <button id="undoBtn" class="timetable-link" style="background:#f59e0b;" disabled>Undo</button>
+                    <button id="redoBtn" class="timetable-link" style="background:#f97316;" disabled>Redo</button>
+                    <button id="saveCsv" class="timetable-link" style="background:#06b6d4;">Save CSV</button>
+                    <span id="editorStatus" style="color:#fff; margin-left:10px; font-weight:600; opacity:0.95;"></span>
+                </div>
+                <iframe id="timetableFrame" src="" style="width:100%; height:720px; border-radius:12px; border:4px solid rgba(255,255,255,0.08); background:white;"></iframe>
+            </div>
+        </div>
+    </div>
+</body>
+<script>
+// Timetable Viewer Editor - parent-page based iframe editor
+(() => {
+    const links = document.querySelectorAll('.timetable-link');
+    const editorPanel = document.getElementById('editorPanel');
+    const frame = document.getElementById('timetableFrame');
+    const toggleEditBtn = document.getElementById('toggleEdit');
+    const saveCsvBtn = document.getElementById('saveCsv');
+    const closeBtn = document.getElementById('closeEditor');
+    const status = document.getElementById('editorStatus');
+    let editEnabled = false;
+    let currentHref = null;
+    // Undo/Redo history stacks (store table.outerHTML snapshots)
+    const MAX_HISTORY = 60;
+    let historyStack = [];
+    let redoStack = [];
+    const undoBtn = document.getElementById('undoBtn');
+    const redoBtn = document.getElementById('redoBtn');
+
+    // Intercept timetable links to open in iframe editor
+    links.forEach(a => {
+        a.addEventListener('click', (e) => {
+            const href = a.getAttribute('href');
+            if (!href) return;
+            e.preventDefault();
+            currentHref = href;
+            
+            // Show loading state
+            status.textContent = 'Loading: ' + href.split('/').pop();
+            status.style.color = '#fbbf24'; // yellow
+            editEnabled = false;
+            toggleEditBtn.textContent = 'Enable Edit';
+            toggleEditBtn.disabled = true;
+            
+            // reset history for new file
+            historyStack = [];
+            redoStack = [];
+            updateHistoryButtons();
+            
+            // Load iframe
+            frame.src = href;
+            editorPanel.style.display = 'flex';
+            
+            // Wait for iframe to load
+            const loadTimeout = setTimeout(() => {
+                status.textContent = 'Load timeout - try refreshing';
+                status.style.color = '#ef4444'; // red
+            }, 10000);
+            
+            frame.onload = () => {
+                clearTimeout(loadTimeout);
+                try {
+                    const doc = frame.contentDocument || frame.contentWindow.document;
+                    if (!doc || !doc.querySelector('table')) {
+                        status.textContent = 'Error: No table found or cross-origin blocked';
+                        status.style.color = '#ef4444';
+                        return;
+                    }
+                    status.textContent = 'Ready: ' + href.split('/').pop();
+                    status.style.color = '#10b981'; // green
+                    toggleEditBtn.disabled = false;
+                } catch (err) {
+                    console.error('Iframe load error:', err);
+                    status.textContent = 'Error: Cannot access iframe (cross-origin?)';
+                    status.style.color = '#ef4444';
+                }
+            };
+            
+            frame.onerror = () => {
+                clearTimeout(loadTimeout);
+                status.textContent = 'Failed to load timetable';
+                status.style.color = '#ef4444';
+            };
+        });
+    });
+
+    // Close editor
+    closeBtn.addEventListener('click', () => {
+        frame.src = '';
+        frame.onload = null;
+        frame.onerror = null;
+        editorPanel.style.display = 'none';
+        status.textContent = '';
+        status.style.color = '#fff';
+        toggleEditBtn.disabled = false;
+        // clear history when closing
+        historyStack = [];
+        redoStack = [];
+        updateHistoryButtons();
+    });
+
+    // Toggle edit mode
+    toggleEditBtn.addEventListener('click', () => {
+        if (!frame.src) {
+            alert('Open a timetable first');
+            return;
+        }
+        
+        try {
+            const doc = frame.contentDocument || frame.contentWindow.document;
+            if (!doc) {
+                alert('Cannot access iframe content. The page may not have loaded yet or there is a cross-origin issue.');
+                return;
+            }
+            
+            const table = doc.querySelector('table');
+            if (!table) {
+                alert('No timetable table found in the loaded page.');
+                return;
+            }
+            
+            editEnabled = !editEnabled;
+            toggleEditBtn.textContent = editEnabled ? 'Disable Edit' : 'Enable Edit';
+            status.textContent = editEnabled ? 'Edit mode ON' : 'Edit mode OFF';
+            status.style.color = editEnabled ? '#10b981' : '#fff';
+            
+            if (editEnabled) {
+                enableEditing(doc);
+                // initial snapshot (only if history is empty for this session)
+                if (historyStack.length === 0) pushSnapshot(doc);
+                attachKeyHandlers(doc);
+            } else {
+                disableEditing(doc);
+                removeKeyHandlers(doc);
+            }
+        } catch (err) {
+            console.error('Error toggling edit mode:', err);
+            alert('Unable to toggle edit mode:\\n' + err.message + '\\n\\nThis usually happens if:\\n- The page is still loading\\n- Cross-origin restrictions apply\\n- The timetable file is missing or corrupted');
+        }
+    });
+
+    // Save CSV by extracting table inside iframe
+    saveCsvBtn.addEventListener('click', () => {
+        if (!frame.src) return alert('Open a timetable first');
+        try {
+            const doc = frame.contentDocument || frame.contentWindow.document;
+            const table = doc.querySelector('table');
+            if (!table) return alert('No timetable table found in the page');
+            const csv = tableToCSV(table);
+            const filename = (currentHref || 'timetable').split('/').pop().replace('.html','.csv');
+            downloadString(csv, filename);
+        } catch (err) {
+            console.error(err);
+            alert('Error saving CSV: ' + err.message);
+        }
+    });
+
+    // Undo / Redo button handlers
+    undoBtn.addEventListener('click', () => { try { undo(); } catch(e){console.error(e);} });
+    redoBtn.addEventListener('click', () => { try { redo(); } catch(e){console.error(e);} });
+
+
+    // Helper: enable editing in iframe doc
+    function enableEditing(doc) {
+        const cells = doc.querySelectorAll('td');
+        cells.forEach(td => {
+            // Enable drag-and-drop
+            td.setAttribute('draggable','true');
+            td.style.cursor = 'move';
+            td.addEventListener('dragstart', dragStartHandler);
+            td.addEventListener('dragover', dragOverHandler);
+            td.addEventListener('drop', dropHandler);
+            
+            // Enable direct text editing (especially for classroom names)
+            td.contentEditable = 'true';
+            td.addEventListener('blur', cellBlurHandler);
+            td.addEventListener('keydown', cellKeydownHandler);
+        });
+        // Enable editing of time slot headers (except first column)
+        const headers = doc.querySelectorAll('thead th');
+        headers.forEach((th, idx) => {
+            if (idx === 0) return; // skip Day/Time column
+            th.contentEditable = 'true';
+            th.style.cursor = 'text';
+            th.addEventListener('blur', headerBlurHandler);
+            th.addEventListener('keydown', headerKeydownHandler);
+        });
+    }
+
+    function disableEditing(doc) {
+        const cells = doc.querySelectorAll('td');
+        cells.forEach(td => {
+            td.removeAttribute('draggable');
+            td.style.cursor = '';
+            td.contentEditable = 'false';
+            td.removeEventListener('dragstart', dragStartHandler);
+            td.removeEventListener('dragover', dragOverHandler);
+            td.removeEventListener('drop', dropHandler);
+            td.removeEventListener('blur', cellBlurHandler);
+            td.removeEventListener('keydown', cellKeydownHandler);
+        });
+        // Disable header editing
+        const headers = doc.querySelectorAll('thead th');
+        headers.forEach((th, idx) => {
+            if (idx === 0) return;
+            th.contentEditable = 'false';
+            th.style.cursor = '';
+            th.removeEventListener('blur', headerBlurHandler);
+            th.removeEventListener('keydown', headerKeydownHandler);
+        });
+    }
+
+    // Drag handlers (operate on iframe's document elements)
+    function dragStartHandler(ev) {
+        // store source element reference on the document for later swapping
+        try { ev.target.ownerDocument._dragSrc = ev.target; } catch(e){}
+        ev.dataTransfer.setData('text/html', ev.target.innerHTML || '');
+        ev.dataTransfer.setData('text/plain', 'timetable-cell');
+        ev.dataTransfer.effectAllowed = 'move';
+    }
+
+    function dragOverHandler(ev) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'move'; }
+
+    function dropHandler(ev) {
+        ev.preventDefault();
+        const target = ev.currentTarget;
+        const html = ev.dataTransfer.getData('text/html');
+        const doc = target.ownerDocument;
+        if (!html) return;
+        // Try to swap source and target content if source reference exists
+        const src = doc._dragSrc;
+        if (src && src !== target) {
+            const tmp = target.innerHTML;
+            target.innerHTML = src.innerHTML;
+            src.innerHTML = tmp;
+            // cleanup
+            try { delete doc._dragSrc; } catch(e) { doc._dragSrc = null; }
+            // push snapshot after a swap
+            try { pushSnapshot(doc); } catch (e) { console.error('pushSnapshot error', e); }
+        } else {
+            // Fallback: just place dragged HTML into target
+            target.innerHTML = html;
+            try { pushSnapshot(doc); } catch (e) { console.error('pushSnapshot error', e); }
+        }
+    }
+
+    // Convert table DOM to CSV (day in first column + text content of each cell)
+    function tableToCSV(table) {
+        const rows = [];
+        const headers = Array.from(table.querySelectorAll('thead th')).map(th => cleanText(th.innerText));
+        rows.push(headers.join(','));
+        table.querySelectorAll('tbody tr').forEach(tr => {
+            const cells = Array.from(tr.children).map(td => '"' + cleanText(td.innerText).replace(/"/g,'""') + '"');
+            rows.push(cells.join(','));
+        });
+        return rows.join('\\n');
+    }
+
+    function cleanText(s) { return (s||'').trim().replace(/\\n+/g,' ').replace(/\\s+/g,' ').replace(/,/g,';'); }
+
+    function downloadString(text, filename) {
+        const blob = new Blob([text], {type: 'text/csv;charset=utf-8;'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+
+    // History (undo/redo) helpers: snapshots store table.outerHTML
+    function pushSnapshot(doc) {
+        try {
+            const table = doc.querySelector('table');
+            if (!table) return;
+            const snap = table.outerHTML;
+            // avoid duplicates
+            if (historyStack.length && historyStack[historyStack.length-1] === snap) return;
+            historyStack.push(snap);
+            if (historyStack.length > MAX_HISTORY) historyStack.shift();
+            // clear redo when new action occurs
+            redoStack = [];
+            updateHistoryButtons();
+        } catch (e) { console.error('pushSnapshot failed', e); }
+    }
+
+    function restoreSnapshot(snapshot, doc) {
+        try {
+            const table = doc.querySelector('table');
+            if (!table) return;
+            // replace table markup
+            table.outerHTML = snapshot;
+            // re-enable handlers on the new DOM elements if editing is active
+            if (editEnabled) enableEditing(doc);
+            updateHistoryButtons();
+        } catch (e) { console.error('restoreSnapshot failed', e); }
+    }
+
+    function undo() {
+        try {
+            if (historyStack.length < 2) return;
+            const doc = frame.contentDocument || frame.contentWindow.document;
+            if (!doc) return;
+            const last = historyStack.pop();
+            redoStack.push(last);
+            const prev = historyStack[historyStack.length-1];
+            if (prev) restoreSnapshot(prev, doc);
+        } finally { updateHistoryButtons(); }
+    }
+
+    function redo() {
+        try {
+            if (redoStack.length === 0) return;
+            const doc = frame.contentDocument || frame.contentWindow.document;
+            if (!doc) return;
+            const snap = redoStack.pop();
+            historyStack.push(snap);
+            restoreSnapshot(snap, doc);
+        } finally { updateHistoryButtons(); }
+    }
+
+    function updateHistoryButtons() {
+        try {
+            undoBtn.disabled = !(historyStack.length > 1);
+            redoBtn.disabled = !(redoStack.length > 0);
+        } catch (e) { /* ignore if buttons not present yet */ }
+    }
+
+    // Keyboard shortcuts inside iframe (when editing): Ctrl+Z / Ctrl+Y
+    function attachKeyHandlers(doc) {
+        try {
+            const win = doc.defaultView || doc.parentWindow;
+            if (!win) return;
+            const handler = (ev) => {
+                const key = ev.key.toLowerCase();
+                const isMod = ev.ctrlKey || ev.metaKey;
+                if (!isMod) return;
+                if (key === 'z') { ev.preventDefault(); undo(); }
+                else if (key === 'y' || (ev.shiftKey && key === 'z')) { ev.preventDefault(); redo(); }
+            };
+            // store reference so we can remove later
+            doc._historyKeyHandler = handler;
+            win.addEventListener('keydown', handler);
+        } catch (e) { console.error('attachKeyHandlers failed', e); }
+    }
+
+    function removeKeyHandlers(doc) {
+        try {
+            const win = doc.defaultView || doc.parentWindow;
+            if (!win) return;
+            const handler = doc._historyKeyHandler;
+            if (handler) win.removeEventListener('keydown', handler);
+            doc._historyKeyHandler = null;
+        } catch (e) { console.error('removeKeyHandlers failed', e); }
+    }
+
+    // Header editing handlers inside iframe
+    function headerBlurHandler(ev) {
+        // normalize whitespace and ensure readable format
+        ev.target.innerText = ev.target.innerText.trim().replace(/\\n+/g,' ').replace(/\\s+/g,' ');
+        // record header edit in history
+        try { const doc = ev.target.ownerDocument; pushSnapshot(doc); } catch(e){ console.error('pushSnapshot error', e); }
+    }
+
+    function headerKeydownHandler(ev) {
+        // Enter commits edit and blurs
+        if (ev.key === 'Enter') {
+            ev.preventDefault();
+            ev.target.blur();
+        }
+    }
+
+    // Cell editing handlers (for editing course names, classrooms, etc.)
+    function cellBlurHandler(ev) {
+        // normalize whitespace
+        ev.target.innerText = ev.target.innerText.trim().replace(/\\n+/g,' ').replace(/\\s+/g,' ');
+        // record cell edit in history
+        try { const doc = ev.target.ownerDocument; pushSnapshot(doc); } catch(e){ console.error('pushSnapshot error', e); }
+    }
+
+    function cellKeydownHandler(ev) {
+        // Enter commits edit and blurs
+        if (ev.key === 'Enter') {
+            ev.preventDefault();
+            ev.target.blur();
+        }
+    }
+
+})();
+</script>
+</html>
+"""
+        
+        index_file = os.path.join(self.output_dir, 'index.html')
+        with open(index_file, 'w', encoding='utf-8') as f:
+            f.write(html_content)
+        
+        print(f"Created index page: {index_file}")
+        return index_file
+    
+    def convert_all(self):
+        """Convert all CSV timetables to HTML"""
+        csv_files = []
+        
+        # Find all CSV files
+        for file in os.listdir(self.input_dir):
+            if file.endswith('.csv') and 'Timetable' in file:
+                csv_files.append(os.path.join(self.input_dir, file))
+        
+        if not csv_files:
+            print("No timetable CSV files found!")
+            return False
+        
+        print(f"\nConverting {len(csv_files)} timetables to HTML...")
+        
+        converted = 0
+        for csv_file in csv_files:
+            filename = Path(csv_file).stem
+            html_file = os.path.join(self.output_dir, filename + '.html')
+            
+            if self.csv_to_html(csv_file, html_file):
+                print(f"Converted: {filename}")
+                converted += 1
+        
+        # Create index page
+        self.create_index_page(csv_files)
+        
+        print(f"\nSuccessfully converted {converted}/{len(csv_files)} timetables!")
+        print(f"HTML files location: {self.output_dir}/")
+        print(f"Open index.html to view all timetables")
+        
+        return True
+
+def main():
+    """Main function"""
+    print("\nThe Null Pointers Timetable HTML Converter")
+    print("="*80)
+    # Allow overriding input/output directories via environment variables
+    input_dir = os.environ.get('INPUT_CSV_DIR', 'scheduler/outputs')
+    output_dir = os.environ.get('OUTPUT_HTML_DIR', 'scheduler/web_reports')
+
+    converter = TimetableHTMLConverter(input_dir=input_dir, output_dir=output_dir)
+    converter.convert_all()
+    
+    print("\n" + "="*80)
+    print("HTML conversion complete!")
+    print(f"Open: timetable_html/index.html in your browser")
+    print("="*80)
+
+if __name__ == "__main__":
+    main()
